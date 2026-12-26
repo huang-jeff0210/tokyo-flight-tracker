@@ -57,7 +57,14 @@ select{background:var(--inner);border:1px solid var(--line);border-radius:999px;
 .change{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
 .change .delta{margin-left:auto;font-weight:700}
 .more{background:none;border:1px solid var(--line);border-radius:999px;padding:7px 16px;margin-top:8px;font-weight:700}
-@media(max-width:520px){.best .big{font-size:36px}.art{height:190px}}
+.scroll{overflow-x:auto;margin-top:8px}
+table{width:100%;border-collapse:collapse;white-space:nowrap}
+th,td{padding:7px 8px;border-top:1px solid var(--line);text-align:right}
+th{color:var(--muted);font-weight:400;font-size:12.5px}
+th:first-child,td:first-child{text-align:left}
+td.low{background:rgba(53,194,160,.16);font-weight:700}
+.tips{margin-bottom:16px}
+@media(max-width:520px){th,td{padding:6px 4px;font-size:12.5px}.best .big{font-size:36px}.art{height:190px}}
 </style>
 </head>
 <body><main>
@@ -91,7 +98,23 @@ select{background:var(--inner);border:1px solid var(--line);border-radius:999px;
   <button class="pill" id="setTarget">設定</button>
   <button class="link" id="restore" hidden></button>
 </div>
+<section class="card tips">
+  <h2>入手參考</h2>
+  <div class="muted" id="tipNote"></div>
+  <div class="stats" id="tips"></div>
+</section>
+<section class="card tips">
+  <h2>日期比較總覽</h2>
+  <div class="muted">每組日期目前的價格；綠底是該機場最便宜的一組。</div>
+  <div class="scroll"><table id="overview"></table></div>
+</section>
 <div class="grid" id="list"></div>
+
+<section class="card panel">
+  <h2>航空公司比較</h2>
+  <div class="muted">每次查價只記錄各日期、各機場當下最便宜的那一班，所以這裡比的是「誰最常拿到最低價」，不是各家完整票價。</div>
+  <div class="scroll"><table id="airlines"></table></div>
+</section>
 
 <section class="card panel">
   <h2>歷史票價漲幅</h2>
@@ -219,9 +242,57 @@ function renderChart(){
   $('chart').innerHTML=s+'</svg>';
 }
 
+function renderTips(){
+  const rows=[];
+  visible().forEach(w=>shownAirports().forEach(ap=>{
+    const a=hist(w,ap); if(!a.length)return;
+    const p=a.map(x=>x.priceTwd), cur=last(a).priceTwd;
+    rows.push({w,ap,cur,min:Math.min(...p),max:Math.max(...p),avg:Math.round(p.reduce((t,v)=>t+v,0)/p.length)});
+  }));
+  const days=new Set(data.observations.map(o=>dayKey(o.checkedAt))).size;
+  $('tipNote').textContent='和自己的追蹤紀錄相比，不是預測未來票價。目前只累積 '+days+' 天資料，僅供參考。';
+  const near=rows.filter(r=>r.cur<=r.min*1.01).sort((a,b)=>a.cur-b.cur);
+  const below=[...rows].sort((a,b)=>(a.cur/a.avg)-(b.cur/b.avg))[0];
+  const rose=rows.filter(r=>r.cur>r.avg*1.03);
+  const name=r=>range(r.w)+' '+AP[r.ap];
+  const box=(label,main,klass,text)=>'<div class="stat"><div class="muted">'+label+'</div><b class="'+klass+'">'+main+'</b><div class="muted">'+text+'</div></div>';
+  $('tips').innerHTML=
+    box('接近追蹤低點（1% 內）',near.length+' 組','down',near.slice(0,3).map(r=>name(r)+' '+fmt(r.cur)).join('<br>')||'目前沒有')
+    +box('相對自己平均最划算',below?fmt(below.cur):'—','',below?name(below)+'<br>平均 '+fmt(below.avg)+'，'+(below.cur<below.avg?'低 '+fmt(below.avg-below.cur):below.cur>below.avg?'高 '+fmt(below.cur-below.avg):'持平'):'')
+    +box('偏貴（高於平均 3% 以上）',rose.length+' 組','up',rose.length?'可以先觀望，等下次查價':'目前沒有');
+}
+
+function renderOverview(){
+  const aps=shownAirports(), ws=visible().sort((a,b)=>state.sort==='price'?cheapest(a)-cheapest(b):a.depart.localeCompare(b.depart));
+  const low={};
+  aps.forEach(ap=>low[ap]=Math.min(...ws.map(w=>last(hist(w,ap))?.priceTwd??Infinity)));
+  $('overview').innerHTML='<tr><th>日期</th>'+aps.map(ap=>'<th class="'+ap.toLowerCase()+'">'+AP[ap].split(' ')[0]+'</th>').join('')+'</tr>'
+    +ws.map(w=>'<tr><td>'+md(w.depart)+'–'+md(w.returnDate)+'</td>'+aps.map(ap=>{
+      const a=hist(w,ap), c=last(a); if(!c)return '<td class="muted">—</td>';
+      const d=a.length>1?c.priceTwd-a[a.length-2].priceTwd:0;
+      return '<td'+(c.priceTwd===low[ap]?' class="low"':'')+'>'+c.priceTwd.toLocaleString('zh-TW')+' <span class="'+cls(d)+'">'+(d>0?'▲':d<0?'▼':'—')+'</span></td>';
+    }).join('')+'</tr>').join('');
+}
+
+function renderAirlines(){
+  const m={};
+  visible().forEach(w=>shownAirports().forEach(ap=>{
+    const c=last(hist(w,ap)); if(!c)return;
+    (m[c.airline]??={now:0,best:Infinity,seen:Infinity}).now++;
+    m[c.airline].best=Math.min(m[c.airline].best,c.priceTwd);
+  }));
+  data.observations.forEach(o=>{
+    if(state.hidden.includes(o.windowId)||!shownAirports().includes(o.airport))return;
+    const x=m[o.airline]??={now:0,best:Infinity,seen:Infinity};
+    x.seen=Math.min(x.seen,o.priceTwd);
+  });
+  $('airlines').innerHTML='<tr><th>航空公司</th><th>目前最低價組數</th><th>目前最低</th><th>追蹤以來最低</th></tr>'
+    +Object.entries(m).sort((a,b)=>a[1].seen-b[1].seen).map(([n,x])=>'<tr><td>'+esc(n)+'</td><td>'+x.now+'</td><td>'+(x.best<Infinity?fmt(x.best):'—')+'</td><td>'+fmt(x.seen)+'</td></tr>').join('');
+}
+
 function renderTop(){
   [['airportSeg','airport'],['sortSeg','sort']].forEach(([id,k])=>$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===state[k])));
-  renderBest(); renderList();
+  renderBest(); renderTips(); renderOverview(); renderList(); renderAirlines();
 }
 
 function render(){
