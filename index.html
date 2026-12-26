@@ -4,60 +4,256 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>東京機票追蹤</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700&display=swap">
 <style>
-body{font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;margin:0;background:#f6f7f9;color:#1c1e21}
-main{max-width:880px;margin:0 auto;padding:20px 16px 48px}
-h1{font-size:24px;margin:8px 0 4px}.sub{color:#65676b;font-size:14px;margin-bottom:16px}
-.card{background:#fff;border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 1px 3px rgba(0,0,0,.08)}
-.dates{font-weight:700;font-size:17px}.row{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:8px 0;border-top:1px solid #eee}
-.price{font-weight:800;font-size:18px}.up{color:#d92d20}.down{color:#12805c}.flat{color:#65676b}
-small{color:#65676b} a{color:#1877f2;text-decoration:none}
+:root{color-scheme:dark;--bg:#0e1624;--card:#172840;--inner:#0e1624;--line:#2a3c56;--text:#eef2f7;--muted:#93a7c1;--coral:#f26a52;--hnd:#4fa3e0;--nrt:#35c2a0;--up:#ff6b57;--down:#35c2a0;--serif:"Noto Serif TC","Songti TC",serif}
+*{box-sizing:border-box}
+body{font-family:"Noto Sans TC",-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;margin:0;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5}
+main{max-width:1024px;margin:0 auto;padding:16px 16px 40px}
+a{color:var(--muted)}
+h2{font-family:var(--serif);font-size:19px;margin:0}
+h3{font-family:var(--serif);font-size:18px;margin:0}
+.muted{color:var(--muted);font-size:12.5px}
+.up{color:var(--up)}.down{color:var(--down)}.flat{color:var(--muted)}
+.hnd{color:var(--hnd)}.nrt{color:var(--nrt)}
+button,input,select{font:inherit;color:var(--text)}
+button{cursor:pointer}
+.hero{border-radius:14px;overflow:hidden;background:#0a121d}
+.art{position:relative;height:240px}
+.art svg{position:absolute;inset:0;width:100%;height:100%}
+.art .title{position:absolute;left:16px;right:16px;bottom:8px;text-shadow:0 2px 8px rgba(0,0,0,.7)}
+.art h1{font-family:var(--serif);font-size:clamp(22px,4vw,32px);margin:0;line-height:1.3}
+.best{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding:14px 16px}
+.best .big{font-family:var(--serif);font-size:44px;font-weight:700;line-height:1.2}
+.refresh{background:var(--coral);border:0;border-radius:999px;padding:11px 22px;font-weight:700;font-size:16px;color:#fff}
+.status{margin:10px 0 16px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+.seg{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--card)}
+.seg button{background:none;border:0;padding:8px 14px;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--inner);color:var(--text);font-weight:700}
+.pill,.controls input{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 14px}
+.controls input{width:120px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:10px}
+.link{background:none;border:0;padding:0;color:var(--muted);font-size:12.5px}
+.ports{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.port{background:var(--inner);border-radius:10px;border-top:3px solid var(--hnd);padding:10px}
+.port.NRT{border-top-color:var(--nrt)}
+.port.hit{outline:2px solid var(--coral)}
+.tag{font-weight:700;font-size:12.5px}
+.price{font-family:var(--serif);font-weight:700;font-size:24px}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.badge{border:1px solid var(--line);border-radius:999px;padding:1px 10px;font-size:12px}
+.badge.up{border-color:rgba(255,107,87,.5)}.badge.down{border-color:rgba(53,194,160,.5)}
+.panel{margin-top:20px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin:12px 0}
+.stat{background:var(--inner);border-radius:10px;padding:10px}
+.stat b{display:block;font-family:var(--serif);font-size:20px}
+select{background:var(--inner);border:1px solid var(--line);border-radius:999px;padding:7px 12px;margin:0 8px}
+#chart svg{display:block;width:100%;height:auto;margin-top:8px}
+.legend{text-align:center;margin-bottom:16px}.legend span{margin:0 6px}
+.change{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.change .delta{margin-left:auto;font-weight:700}
+.more{background:none;border:1px solid var(--line);border-radius:999px;padding:7px 16px;margin-top:8px;font-weight:700}
+@media(max-width:520px){.best .big{font-size:36px}.art{height:190px}}
 </style>
 </head>
 <body><main>
-<h1>東京機票追蹤</h1>
-<div class="sub">2027 年 5 月黃金周之後、包含週六日的五天組合｜台北出發、經濟艙、1 人、傳統航空直飛｜每天早上 10 點、晚上 10 點查價後更新</div>
-<div id="meta" class="sub"></div>
-<div id="list">載入中…</div>
-<h2>最近漲跌</h2>
-<div id="changes" class="card"></div>
-<p><small>價格來源：Google Flights。託運行李未顯示，訂票前請確認票種。價格隨時變動，以訂票當下為準。</small></p>
+<section class="hero">
+  <div class="art">
+    <svg viewBox="0 0 1000 240" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2a38"/><stop offset=".45" stop-color="#b65a34"/><stop offset=".8" stop-color="#e08a4a"/></linearGradient>
+        <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset=".5" stop-color="#0a121d" stop-opacity="0"/><stop offset="1" stop-color="#0a121d"/></linearGradient>
+      </defs>
+      <rect width="1000" height="240" fill="url(#sky)"/>
+      <path d="M250 190 C430 150 540 70 615 34 L640 40 655 33 682 36 C750 80 850 140 1000 165 V240 H250Z" fill="#252c45"/>
+      <path d="M0 170 Q140 140 280 175 T600 180 T1000 170 V240 H0Z" fill="#171f32"/>
+      <path d="M0 205H90V190H130V208H210V182H240V205H330V196H400V210H520V188H560V206H700V198H760V212H860V186H900V204H1000V240H0Z" fill="#0d1422"/>
+      <g fill="#ffd28a"><circle cx="105" cy="200" r="1.6"/><circle cx="225" cy="192" r="1.6"/><circle cx="360" cy="208" r="1.6"/><circle cx="540" cy="198" r="1.6"/><circle cx="610" cy="214" r="1.6"/><circle cx="730" cy="206" r="1.6"/><circle cx="880" cy="196" r="1.6"/><circle cx="955" cy="214" r="1.6"/></g>
+      <rect width="1000" height="240" fill="url(#shade)"/>
+    </svg>
+    <div class="title"><div>台北出發 ・ 經濟艙 ・ 1 人 ・ 直飛傳統航空</div><h1>2027 年 5 月黃金周後，東京五天</h1></div>
+  </div>
+  <div class="best">
+    <div id="best"><div class="muted">目前查到最便宜</div><div class="big">載入中…</div></div>
+    <button class="refresh" id="refresh">重新整理</button>
+  </div>
+</section>
+<div class="status muted"><span id="meta"></span>　每天早上 10 點、晚上 10 點查價後更新；每次價格都會存進下面的歷史紀錄。</div>
+<div class="controls">
+  <div class="seg" id="airportSeg"><button data-v="all">羽田＋成田</button><button data-v="HND">只看羽田</button><button data-v="NRT">只看成田</button></div>
+  <div class="seg" id="sortSeg"><button data-v="date">依日期</button><button data-v="price">依價格</button></div>
+  <label class="muted" for="target">目標價</label>
+  <input id="target" type="number" min="0" step="100" placeholder="例如 14000">
+  <button class="pill" id="setTarget">設定</button>
+  <button class="link" id="restore" hidden></button>
+</div>
+<div class="grid" id="list"></div>
+
+<section class="card panel">
+  <h2>歷史票價漲幅</h2>
+  <div class="muted" id="count"></div>
+  <div class="stats" id="stats"></div>
+  <div><span class="muted">走勢圖看</span><select id="chartWin" aria-label="走勢圖日期"></select><span class="muted">每天的羽田／成田來回價，沒查價的日子沿用上次價格。</span></div>
+  <div id="chart"></div>
+  <div class="legend"><span class="hnd">● 羽田</span><span class="nrt">● 成田</span></div>
+  <h2 style="font-size:16px;margin-bottom:6px">最近漲跌</h2>
+  <div id="changes"></div>
+  <button class="more" id="more" hidden></button>
+</section>
+<section class="card panel muted">追蹤範圍：傳統航空直飛經濟艙來回票（1 人）。價格來源：Google Flights。價格隨時會變，下手前請再到來源頁面確認總價與託運行李。</section>
 </main>
 <script>
+const AP={HND:'羽田 HND',NRT:'成田 NRT'}, APS=['HND','NRT'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const fmt=n=>'NT$'+n.toLocaleString('zh-TW');
-const airportName={HND:'羽田 HND',NRT:'成田 NRT'};
-fetch('data.json?t='+Date.now()).then(r=>r.json()).then(d=>{
-  document.getElementById('meta').textContent='最後更新：'+new Date(d.generatedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'});
-  const byWin={};
-  d.observations.forEach(o=>{(byWin[o.windowId+'_'+o.airport]=byWin[o.windowId+'_'+o.airport]||[]).push(o)});
-  Object.values(byWin).forEach(a=>a.sort((x,y)=>new Date(x.checkedAt)-new Date(y.checkedAt)));
-  const list=document.getElementById('list'); list.innerHTML='';
-  d.windows.slice().sort((a,b)=>a.depart<b.depart?-1:1).forEach(w=>{
-    const card=document.createElement('div'); card.className='card';
-    let html='<div class="dates">'+w.depart+' → '+w.returnDate+'</div>';
-    ['NRT','HND'].forEach(ap=>{
-      const a=byWin[w.id+'_'+ap]||[]; if(!a.length)return;
-      const cur=a[a.length-1], prev=a.length>1?a[a.length-2]:null;
-      const diff=prev?cur.priceTwd-prev.priceTwd:0;
-      const pct=prev?(diff/prev.priceTwd*100):0;
-      const cls=diff>0?'up':diff<0?'down':'flat';
-      const arrow=diff>0?'▲':diff<0?'▼':'—';
-      const prices=a.map(x=>x.priceTwd);
-      html+='<div class="row"><div><b>'+airportName[ap]+'</b> '+cur.airline+'<br><small>'+cur.origin+'→'+cur.dest+' '+cur.outDepart+'–'+cur.outArrive+'｜回程 '+cur.retDepart+'–'+cur.retArrive+'</small><br><small>歷史區間 '+fmt(Math.min(...prices))+' – '+fmt(Math.max(...prices))+'</small></div>'
-        +'<div style="text-align:right"><span class="price">'+fmt(cur.priceTwd)+'</span><br><small class="'+cls+'">'+arrow+' '+(diff===0?'持平':fmt(Math.abs(diff))+' ('+Math.abs(pct).toFixed(1)+'%)')+'</small></div></div>';
-    });
-    card.innerHTML=html; list.appendChild(card);
+const tw=(iso,o)=>new Date(iso).toLocaleString('zh-TW',Object.assign({timeZone:'Asia/Taipei',hourCycle:'h23'},o));
+const stamp=iso=>tw(iso,{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+const dayKey=iso=>new Date(iso).toLocaleDateString('en-CA',{timeZone:'Asia/Taipei'});
+const md=d=>{const x=new Date(d+'T00:00:00Z');return (x.getUTCMonth()+1)+'/'+x.getUTCDate()+'（'+'日一二三四五六'[x.getUTCDay()]+'）'};
+const range=w=>md(w.depart)+'–'+md(w.returnDate);
+const cls=d=>d>0?'up':d<0?'down':'flat';
+const delta=(d,base)=>(d>0?'▲ ':d<0?'▼ ':'')+fmt(Math.abs(d))+'（'+Math.abs(d/base*100).toFixed(1)+'%）';
+const load=(k,f)=>{try{return JSON.parse(localStorage.getItem('tft.'+k))??f}catch(e){return f}};
+const save=(k,v)=>{try{localStorage.setItem('tft.'+k,JSON.stringify(v))}catch(e){}};
+
+const state={airport:load('airport','all'),sort:load('sort','date'),target:load('target',null),hidden:load('hidden',[]),showAll:false};
+let data, series={};
+
+const shownAirports=()=>state.airport==='all'?APS:[state.airport];
+const hist=(w,ap)=>series[w.id+'_'+ap]||[];
+const last=a=>a[a.length-1];
+const visible=()=>data.windows.filter(w=>!state.hidden.includes(w.id));
+const cheapest=w=>Math.min(...shownAirports().map(ap=>last(hist(w,ap))?.priceTwd??Infinity));
+
+function portHtml(w,ap){
+  const a=hist(w,ap); if(!a.length)return '';
+  const cur=last(a), first=a[0], prev=a[a.length-2];
+  const prices=a.map(x=>x.priceTwd), min=Math.min(...prices);
+  const d=prev?cur.priceTwd-prev.priceTwd:0, total=cur.priceTwd-first.priceTwd;
+  const hit=state.target&&cur.priceTwd<=state.target;
+  let badges='';
+  if(hit)badges+='<span class="badge up">達到目標價</span>';
+  if(a.length>1&&cur.priceTwd===min&&total<0)badges+='<span class="badge down">追蹤以來最低</span>';
+  if(prev)badges+=d?'<span class="badge '+cls(d)+'">較上次 '+delta(d,prev.priceTwd)+'</span>':'<span class="badge">與上次相同</span>';
+  const url=/^https:\/\//.test(cur.sourceUrl)?' ・ <a href="'+esc(cur.sourceUrl)+'" target="_blank" rel="noopener">看來源</a>':'';
+  return '<div class="port '+ap+(hit?' hit':'')+'"><div class="tag '+ap.toLowerCase()+'">'+AP[ap]+'</div><div class="price">'+fmt(cur.priceTwd)+'</div>'
+    +'<div>'+esc(cur.airline)+' ・ '+esc(cur.origin)+'→'+esc(cur.dest)+'</div>'
+    +'<div class="muted">去 '+esc(cur.outDepart)+'–'+esc(cur.outArrive)+' ・ 回 '+esc(cur.retDepart)+'–'+esc(cur.retArrive)+'</div>'
+    +'<div class="badges">'+badges+'</div>'
+    +'<div class="muted">自 '+stamp(first.checkedAt)+' 追蹤以來 <span class="'+cls(total)+'">'+(total?delta(total,first.priceTwd):'持平')+'</span> ・ 區間 '+fmt(min)+'–'+fmt(Math.max(...prices))+'</div>'
+    +'<div class="muted" style="margin-top:6px">'+stamp(cur.checkedAt)+' 查 ・ '+esc(cur.sourceName)+url+'<br>'+esc(cur.baggageNote)+'</div></div>';
+}
+
+function renderBest(){
+  let best=null;
+  visible().forEach(w=>shownAirports().forEach(ap=>{const c=last(hist(w,ap));if(c&&(!best||c.priceTwd<best.c.priceTwd))best={w,c,ap}}));
+  $('best').innerHTML='<div class="muted">目前查到最便宜（來回）</div>'+(best
+    ?'<div class="big">'+fmt(best.c.priceTwd)+'</div><div>'+range(best.w)+' ・ '+esc(best.c.airline)+' ・ '+esc(best.c.origin)+' → '+AP[best.ap]+'</div>'
+    :'<div class="big">尚未查到價格</div>');
+}
+
+function renderList(){
+  const ws=visible().sort((a,b)=>state.sort==='price'?cheapest(a)-cheapest(b):a.depart.localeCompare(b.depart));
+  $('list').innerHTML=ws.map(w=>{
+    const weekend=w.depart<='2027-05-15'&&w.returnDate>='2027-05-16'?' ・ 含 5/15–5/16 週末':'';
+    return '<article class="card"><div class="head"><div><h3>'+md(w.depart)+' – '+md(w.returnDate)+'</h3><div class="muted">'+esc(w.depart)+' 出發 ・ '+esc(w.returnDate)+' 回程'+weekend+'</div></div>'
+      +'<button class="link" data-hide="'+w.id+'">移除</button></div><div class="ports">'+shownAirports().map(ap=>portHtml(w,ap)).join('')+'</div></article>';
+  }).join('');
+  $('restore').hidden=!state.hidden.length;
+  $('restore').textContent='顯示已移除的 '+state.hidden.length+' 組日期';
+}
+
+function allChanges(){
+  const out=[];
+  data.windows.forEach(w=>APS.forEach(ap=>{const a=hist(w,ap);for(let i=1;i<a.length;i++){const d=a[i].priceTwd-a[i-1].priceTwd;if(d)out.push({w,ap,d,from:a[i-1],to:a[i]})}}));
+  return out.sort((x,y)=>new Date(y.to.checkedAt)-new Date(x.to.checkedAt));
+}
+
+function renderStats(changes){
+  const obs=data.observations;
+  $('count').textContent='每次查價的價格都會存下來（目前共 '+obs.length+' 筆紀錄），漲了跌了多少都查得到。';
+  const winOf=id=>data.windows.find(w=>w.id===id);
+  const low=obs.reduce((m,o)=>!m||o.priceTwd<m.priceTwd?o:m,null);
+  const pick=sign=>changes.filter(c=>Math.sign(c.d)===sign).reduce((m,c)=>!m||Math.abs(c.d)>Math.abs(m.d)?c:m,null);
+  const box=(label,main,klass,w,ap,extra,at)=>'<div class="stat"><div class="muted">'+label+'</div><b class="'+klass+'">'+main+'</b><div class="muted">'+(w?range(w)+' ・ '+AP[ap]+extra+'<br>'+stamp(at)+' 查到':'')+'</div></div>';
+  const change=(label,c)=>c?box(label,delta(c.d,c.from.priceTwd),cls(c.d),c.w,c.ap,'',c.to.checkedAt):box(label,'尚無紀錄','flat');
+  $('stats').innerHTML=(low?box('追蹤以來最低',fmt(low.priceTwd),'',winOf(low.windowId),low.airport,' ・ '+esc(low.airline),low.checkedAt):'')
+    +change('最大單次降幅',pick(-1))+change('最大單次漲幅',pick(1));
+}
+
+function renderChanges(){
+  const all=allChanges(), shown=state.showAll?all:all.slice(0,12);
+  $('changes').innerHTML=shown.map(c=>'<div class="change"><span class="muted">'+stamp(c.to.checkedAt)+'</span><b>'+range(c.w)+'</b><span class="tag '+c.ap.toLowerCase()+'">'+AP[c.ap]+'</span><span class="muted">'+fmt(c.from.priceTwd)+' → '+fmt(c.to.priceTwd)+'</span><span class="delta '+cls(c.d)+'">'+delta(c.d,c.from.priceTwd)+'</span></div>').join('')||'<div class="muted">尚無漲跌紀錄</div>';
+  $('more').hidden=all.length<=12;
+  $('more').textContent=state.showAll?'收合':'看更多漲跌（共 '+all.length+' 次變動）';
+}
+
+function renderChart(){
+  const sel=$('chartWin').value;
+  const ws=sel==='all'?data.windows:data.windows.filter(w=>String(w.id)===sel);
+  const days=[...new Set(data.observations.map(o=>dayKey(o.checkedAt)))].sort();
+  const lines=APS.map(ap=>days.map(day=>{
+    const v=ws.map(w=>last(hist(w,ap).filter(o=>dayKey(o.checkedAt)<=day))?.priceTwd).filter(Boolean);
+    return v.length?Math.min(...v):null;
+  }));
+  const vals=lines.flat().filter(v=>v!==null);
+  if(!vals.length){$('chart').innerHTML='<p class="muted">尚無資料</p>';return}
+  const W=Math.max(300,$('chart').clientWidth), H=190, L=44, R=16, T=10, B=26;
+  const lo=Math.floor((Math.min(...vals)-300)/500)*500, hi=Math.ceil((Math.max(...vals)+300)/500)*500;
+  const x=i=>days.length>1?L+i*(W-L-R)/(days.length-1):(L+W-R)/2;
+  const y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+  const every=Math.ceil(days.length/Math.floor((W-L-R)/50));
+  let s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="羽田與成田每日最低價走勢" font-size="11" fill="#93a7c1">';
+  for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#2a3c56" stroke-dasharray="3 3"/><text x="'+(L-6)+'" y="'+(y(v)+4)+'" text-anchor="end">'+(v/1000).toFixed(1)+'k</text>'}
+  days.forEach((d,i)=>{if((days.length-1-i)%every===0)s+='<text x="'+x(i)+'" y="'+(H-8)+'" text-anchor="middle">'+d.slice(5)+'</text>'});
+  lines.forEach((l,n)=>{
+    const color=n?'#35c2a0':'#4fa3e0';
+    s+='<polyline fill="none" stroke="'+color+'" stroke-width="2" points="'+l.map((v,i)=>v===null?'':x(i)+','+y(v)).join(' ')+'"/>';
+    l.forEach((v,i)=>{if(v!==null)s+='<circle cx="'+x(i)+'" cy="'+y(v)+'" r="3.5" fill="'+color+'"><title>'+days[i]+' '+AP[APS[n]]+' '+fmt(v)+'</title></circle>'});
   });
-  const changes=[];
-  Object.entries(byWin).forEach(([k,a])=>{
-    const w=d.windows.find(x=>x.id==k.split('_')[0]);
-    for(let i=1;i<a.length;i++){ if(a[i].priceTwd!==a[i-1].priceTwd) changes.push({w,ap:k.split('_')[1],from:a[i-1],to:a[i]}); }
-  });
-  changes.sort((x,y)=>new Date(y.to.checkedAt)-new Date(x.to.checkedAt));
-  document.getElementById('changes').innerHTML=changes.slice(0,30).map(c=>{
-    const diff=c.to.priceTwd-c.from.priceTwd, cls=diff>0?'up':'down', arrow=diff>0?'▲':'▼';
-    return '<div class="row"><div>'+c.w.depart+'→'+c.w.returnDate+' '+airportName[c.ap]+'<br><small>'+new Date(c.to.checkedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'})+'</small></div><div class="'+cls+'">'+fmt(c.from.priceTwd)+' → '+fmt(c.to.priceTwd)+' '+arrow+' '+fmt(Math.abs(diff))+'</div></div>';
-  }).join('')||'尚無漲跌紀錄';
-}).catch(e=>{document.getElementById('list').textContent='資料載入失敗，請稍後再試。'});
+  $('chart').innerHTML=s+'</svg>';
+}
+
+function renderTop(){
+  [['airportSeg','airport'],['sortSeg','sort']].forEach(([id,k])=>$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===state[k])));
+  renderBest(); renderList();
+}
+
+function render(){
+  series={};
+  data.observations.forEach(o=>(series[o.windowId+'_'+o.airport]??=[]).push(o));
+  Object.values(series).forEach(a=>a.sort((x,y)=>new Date(x.checkedAt)-new Date(y.checkedAt)));
+  $('meta').textContent='上次查價：'+tw(data.generatedAt,{year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  const keep=$('chartWin').value||'all';
+  $('chartWin').innerHTML='<option value="all">全部日期（取最低）</option>'+[...data.windows].sort((a,b)=>a.depart.localeCompare(b.depart)).map(w=>'<option value="'+w.id+'">'+range(w)+'</option>').join('');
+  $('chartWin').value=keep;
+  renderTop(); renderStats(allChanges()); renderChart(); renderChanges();
+}
+
+function fetchData(){
+  const b=$('refresh'); b.disabled=true;
+  return fetch('data.json?t='+Date.now()).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})
+    .then(d=>{data=d;render()})
+    .catch(e=>{console.error(e);$('meta').textContent='資料載入失敗，請稍後再試。'})
+    .finally(()=>b.disabled=false);
+}
+
+$('refresh').onclick=fetchData;
+[['airportSeg','airport'],['sortSeg','sort']].forEach(([id,k])=>$(id).onclick=e=>{const v=e.target.dataset.v;if(!v||!data)return;state[k]=v;save(k,v);renderTop()});
+$('target').value=state.target??'';
+const applyTarget=()=>{const v=Number($('target').value);state.target=v>0?v:null;save('target',state.target);if(data)renderList()};
+$('setTarget').onclick=applyTarget;
+$('target').onkeydown=e=>{if(e.key==='Enter')applyTarget()};
+$('list').onclick=e=>{const id=e.target.dataset.hide;if(!id)return;state.hidden.push(Number(id));save('hidden',state.hidden);renderTop()};
+$('restore').onclick=()=>{state.hidden=[];save('hidden',[]);renderTop()};
+$('more').onclick=()=>{state.showAll=!state.showAll;renderChanges()};
+$('chartWin').onchange=renderChart;
+addEventListener('resize',()=>data&&renderChart());
+fetchData();
 </script>
 </body></html>
