@@ -184,7 +184,8 @@ function renderList(){
   const ws=visible().sort((a,b)=>state.sort==='price'?cheapest(a)-cheapest(b):a.depart.localeCompare(b.depart));
   $('list').innerHTML=ws.map(w=>{
     const weekend=w.depart<='2027-05-15'&&w.returnDate>='2027-05-16'?' ・ 含 5/15–5/16 週末':'';
-    return '<article class="card"><div class="head"><div><h3>'+md(w.depart)+' – '+md(w.returnDate)+'</h3><div class="muted">'+esc(w.depart)+' 出發 ・ '+esc(w.returnDate)+' 回程'+weekend+'</div></div>'
+    const planned=w.depart==='2027-05-14'&&w.returnDate==='2027-05-18';
+    return '<article class="card"'+(planned?' style="border-color:#f26a52;box-shadow:0 0 0 1px #f26a52"':'')+'><div class="head"><div><h3>'+md(w.depart)+' – '+md(w.returnDate)+(planned?' <span class="badge" style="border-color:#f26a52;color:#f26a52">★ 我的預計日期</span>':'')+'</h3><div class="muted">'+esc(w.depart)+' 出發 ・ '+esc(w.returnDate)+' 回程'+weekend+'</div></div>'
       +'<button class="link" data-hide="'+w.id+'">移除</button></div><div class="ports">'+shownAirports().map(ap=>portHtml(w,ap)).join('')+'</div></article>';
   }).join('');
   $('restore').hidden=!state.hidden.length;
