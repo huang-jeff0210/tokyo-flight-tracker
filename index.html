@@ -178,6 +178,9 @@ function renderBest(){
   $('best').innerHTML='<div class="muted">目前查到最便宜（來回）</div>'+(best
     ?'<div class="big">'+fmt(best.c.priceTwd)+'</div><div>'+range(best.w)+' ・ '+esc(best.c.airline)+' ・ '+esc(best.c.origin)+' → '+AP[best.ap]+'</div>'
     :'<div class="big">尚未查到價格</div>');
+  const pw=data.windows.find(w=>w.depart==='2027-05-14'&&w.returnDate==='2027-05-18');
+  if(pw){const parts=APS.map(ap=>{const c=last(hist(pw,ap));return c?AP[ap]+' '+fmt(c.priceTwd)+'（'+esc(c.airline)+'）':''}).filter(Boolean);
+    $('best').innerHTML+='<div style="margin-top:10px;padding:8px 12px;border:1px solid #f26a52;border-radius:10px;color:#f26a52;font-weight:700">★ 我的預計日期 '+range(pw)+' ・ '+parts.join(' ・ ')+'</div>';}
 }
 
 function renderList(){
